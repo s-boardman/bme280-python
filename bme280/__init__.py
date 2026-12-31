@@ -230,6 +230,17 @@ class BME280:
         self.calibration.set_from_namedtuple(self._bme280.get("CALIBRATION"))
         self.calibration.set_from_namedtuple(self._bme280.get("CALIBRATION2"))
 
+        if mode == "normal":
+            # After a reset the DATA registers return a fixed pattern until the
+            # first valid measurement completes. Wait for live data (up to one
+            # second) so the first read returns a measurement, not reset values.
+            initial = self._bme280.get("DATA")
+            deadline = time.monotonic() + 1.0
+            while time.monotonic() < deadline:
+                time.sleep(0.01)
+                if self._bme280.get("DATA") != initial:
+                    break
+
     def update_sensor(self):
         self.setup()
 
